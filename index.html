@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Galaxia de Corazón 3D — Un Año de Luz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    /* =====================================================
+       1. VARIABLES Y ESTILOS BASE
+       ===================================================== */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --dark-color: #020005;
+      --fl-speed: 0.8s;
+      --rojo: #ff3366; --rosa: #ff75a0; --rosa-pastel: #ffd1dc;
+      --magenta: #e0218a; --violeta: #9d6bff; --violeta-suave: #c9aaff;
+      --espacio-1: #020005; --espacio-2: #0a0314; --dorado: #ffe066;
+      --texto-claro: #ffffff; --texto-suave: #e2cbf7;
+      --font-display: 'Cormorant Garamond', serif;
+      --font-body: 'Quicksand', sans-serif;
+    }
+
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background-color: var(--dark-color); font-family: var(--font-body); color: var(--texto-claro);
+      -webkit-tap-highlight-color: transparent; touch-action: none;
+    }
+
+    button { font-family: inherit; cursor: pointer; }
+    .pantalla {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      transition: opacity 1.2s ease, visibility 1.2s ease;
+    }
+    .oculto { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+
+    /* =====================================================
+       2. PANTALLA 1: JARDÍN FLORECIENDO
+       ===================================================== */
+    #pantalla-carga { z-index: 100; background-color: var(--dark-color); flex-direction: column; perspective: 1000px; }
+    .night {
+      position: fixed; left: 50%; top: 0; transform: translateX(-50%); width: 100%; height: 100%; filter: blur(0.1vmin);
+      background-image: radial-gradient(ellipse at top, transparent 0%, var(--dark-color)),
+        radial-gradient(ellipse at bottom, var(--dark-color), rgba(145, 233, 255, 0.2)),
+        repeating-linear-gradient(220deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 19px, transparent 19px, transparent 22px),
+        repeating-linear-gradient(189deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 19px, transparent 19px, transparent 22px),
+        repeating-linear-gradient(148deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 19px, transparent 19px, transparent 22px),
+        linear-gradient(90deg, rgb(0, 255, 250), rgb(240, 240, 240));
+    }
+    .flowers { position: relative; transform: scale(0.85); margin-top: auto; margin-bottom: 6vh; }
+    .flower { position: absolute; bottom: 10vmin; transform-origin: bottom center; z-index: 10; }
+    .flower--1 { animation: moving-flower-1 4s linear infinite; }
+    .flower--1 .flower__line { height: 70vmin; animation-delay: 0.3s; }
+    .flower--1 .flower__line__leaf--1 { animation: blooming-leaf-right var(--fl-speed) 1.6s backwards; }
+    .flower--1 .flower__line__leaf--2 { animation: blooming-leaf-right var(--fl-speed) 1.4s backwards; }
+    .flower--1 .flower__line__leaf--3 { animation: blooming-leaf-left var(--fl-speed) 1.2s backwards; }
+    .flower--1 .flower__line__leaf--4 { animation: blooming-leaf-left var(--fl-speed) 1s backwards; }
+    .flower--1 .flower__line__leaf--5 { animation: blooming-leaf-right var(--fl-speed) 1.8s backwards; }
+    .flower--1 .flower__line__leaf--6 { animation: blooming-leaf-left var(--fl-speed) 2s backwards; }
+    .flower--2 { left: 50%; transform: rotate(20deg); animation: moving-flower-2 4s linear infinite; }
+    .flower--2 .flower__line { height: 60vmin; animation-delay: 0.6s; }
+    .flower--2 .flower__line__leaf--1 { animation: blooming-leaf-right var(--fl-speed) 1.9s backwards; }
+    .flower--2 .flower__line__leaf--2 { animation: blooming-leaf-right var(--fl-speed) 1.7s backwards; }
+    .flower--2 .flower__line__leaf--3 { animation: blooming-leaf-left var(--fl-speed) 1.5s backwards; }
+    .flower--2 .flower__line__leaf--4 { animation: blooming-leaf-left var(--fl-speed) 1.3s backwards; }
+    .flower--3 { left: 50%; transform: rotate(-15deg); animation: moving-flower-3 4s linear infinite; }
+    .flower--3 .flower__line { animation-delay: 0.9s; }
+    .flower--3 .flower__line__leaf--1 { animation: blooming-leaf-right var(--fl-speed) 2.5s backwards; }
+    .flower--3 .flower__line__leaf--2 { animation: blooming-leaf-right var(--fl-speed) 2.3s backwards; }
+    .flower--3 .flower__line__leaf--3 { animation: blooming-leaf-left var(--fl-speed) 2.1s backwards; }
+    .flower--3 .flower__line__leaf--4 { animation: blooming-leaf-left var(--fl-speed) 1.9s backwards; }
+    .flower__leafs { position: relative; animation: blooming-flower 2s backwards; }
+    .flower__leafs--1 { animation-delay: 1.1s; } .flower__leafs--2 { animation-delay: 1.4s; } .flower__leafs--3 { animation-delay: 1.7s; }
+    .flower__leafs::after { content: ""; position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); width: 8vmin; height: 8vmin; background-color: #6bf0ff; filter: blur(10vmin); }
+    .flower__leaf { position: absolute; bottom: 0; left: 50%; width: 8vmin; height: 11vmin; border-radius: 51% 49% 47% 53% / 44% 45% 55% 69%; background-color: #a7ffee; background-image: linear-gradient(to top, #54b8aa, #a7ffee); transform-origin: bottom center; opacity: 0.9; box-shadow: inset 0 0 2vmin rgba(255, 255, 255, 0.5); }
+    .flower__leaf--1 { transform: translate(-10%, 1%) rotateY(40deg) rotateX(-50deg); } .flower__leaf--2 { transform: translate(-50%, -4%) rotateX(40deg); } .flower__leaf--3 { transform: translate(-90%, 0%) rotateY(45deg) rotateX(50deg); }
+    .flower__leaf--4 { width: 8vmin; height: 8vmin; transform-origin: bottom left; border-radius: 4vmin 10vmin 4vmin 4vmin; transform: translate(-0%, 18%) rotateX(70deg) rotate(-43deg); background-image: linear-gradient(to top, #39c6d6, #a7ffee); z-index: 1; opacity: 0.8; }
+    .flower__white-circle { position: absolute; left: -3.5vmin; top: -3vmin; width: 9vmin; height: 4vmin; border-radius: 50%; background-color: #fff; }
+    .flower__white-circle::after { content: ""; position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: 60%; height: 60%; border-radius: inherit; background-image: repeating-linear-gradient(135deg, rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 1px, transparent 1px, transparent 12px), repeating-linear-gradient(45deg, rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 1px, transparent 1px, transparent 12px), linear-gradient(90deg, rgb(255, 235, 18), rgb(255, 206, 0)); }
+    .flower__line { height: 55vmin; width: 1.5vmin; background-image: linear-gradient(to left, rgba(0,0,0,0.2), transparent, rgba(255,255,255,0.2)), linear-gradient(to top, transparent 10%, #14757a, #39c6d6); box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.5); animation: grow-flower-tree 4s backwards; }
+    .flower__line__leaf { --w: 7vmin; --h: calc(var(--w) + 2vmin); position: absolute; top: 20%; left: 90%; width: var(--w); height: var(--h); border-top-right-radius: var(--h); border-bottom-left-radius: var(--h); background-image: linear-gradient(to top, rgba(20, 117, 122, 0.4), #39c6d6); }
+    .flower__line__leaf--1 { transform: rotate(70deg) rotateY(30deg); } .flower__line__leaf--2 { top: 45%; transform: rotate(70deg) rotateY(30deg); } .flower__line__leaf--3, .flower__line__leaf--4, .flower__line__leaf--6 { border-top-right-radius: 0; border-bottom-left-radius: 0; border-top-left-radius: var(--h); border-bottom-right-radius: var(--h); left: -460%; top: 12%; transform: rotate(-70deg) rotateY(30deg); } .flower__line__leaf--4 { top: 40%; } .flower__line__leaf--5 { top: 0; transform-origin: left; transform: rotate(70deg) rotateY(30deg) scale(0.6); } .flower__line__leaf--6 { top: -2%; left: -450%; transform-origin: right; transform: rotate(-70deg) rotateY(30deg) scale(0.6); }
+    .flower__light { position: absolute; bottom: 0vmin; width: 1vmin; height: 1vmin; background-color: rgb(255, 251, 0); border-radius: 50%; filter: blur(0.2vmin); animation: light-ans 4s linear infinite backwards; } .flower__light:nth-child(odd) { background-color: #23f0ff; }
+    .flower__light--1 { left: -2vmin; animation-delay: 1s; } .flower__light--2 { left: 3vmin; animation-delay: 0.5s; } .flower__light--3 { left: -6vmin; animation-delay: 0.3s; } .flower__light--4 { left: 6vmin; animation-delay: 0.9s; } .flower__light--5 { left: -1vmin; animation-delay: 1.5s; } .flower__light--6 { left: -4vmin; animation-delay: 3s; } .flower__light--7 { left: 3vmin; animation-delay: 2s; } .flower__light--8 { left: -6vmin; animation-delay: 3.5s; }
+    .growing-grass { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 5; }
+    .flower__grass { position: absolute; bottom: 0; transform-origin: bottom center; width: 0.8vmin; height: 25vmin; background-image: linear-gradient(to top, #115d61, #159faa); border-radius: 1vmin; }
+    .flower__grass--1 { left: -20vmin; transform: rotate(-10deg); animation: growing-grass-ans--1 2s 1.5s backwards; } .flower__grass--2 { right: -20vmin; transform: rotate(10deg); animation: growing-grass-ans--2 2s 1.7s backwards; }
+    .long-g { position: absolute; bottom: 0; z-index: 4; transform-origin: bottom center; } .long-g--1 { left: -35vmin; transform: scale(0.8) rotate(-15deg); } .long-g--2 { left: -25vmin; transform: scale(0.9) rotate(-5deg); } .long-g--3 { right: -25vmin; transform: scale(0.85) rotate(8deg); } .long-g--4 { right: -35vmin; transform: scale(0.75) rotate(18deg); }
+    .long-g .leaf { position: absolute; bottom: 0; width: 1vmin; height: 18vmin; background-image: linear-gradient(to top, #0f4b4e, #159faa); border-radius: 1vmin; transform-origin: bottom center; }
+    
+    @keyframes moving-flower-1 { 0%, 100% { transform: rotate(2deg); } 50% { transform: rotate(-2deg); } } @keyframes moving-flower-2 { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(14deg); } } @keyframes moving-flower-3 { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(-20deg) rotateY(-10deg); } } @keyframes blooming-leaf-right { 0% { transform-origin: left; transform: rotate(70deg) rotateY(30deg) scale(0); } } @keyframes blooming-leaf-left { 0% { transform-origin: right; transform: rotate(-70deg) rotateY(30deg) scale(0); } } @keyframes blooming-flower { 0% { transform: scale(0); } } @keyframes grow-flower-tree { 0% { height: 0; border-radius: 1vmin; } } @keyframes growing-grass-ans--1 { 0% { transform: rotate(-20deg) scale(0); } } @keyframes growing-grass-ans--2 { 0% { transform: rotate(10deg) scale(0); } } @keyframes light-ans { 0% { opacity: 0; transform: translateY(0vmin); } 25% { opacity: 1; transform: translateY(-5vmin) translateX(-2vmin); } 50% { opacity: 1; transform: translateY(-15vmin) translateX(2vmin); filter: blur(0.2vmin); } 75% { transform: translateY(-20vmin) translateX(-2vmin); filter: blur(0.2vmin); } 100% { transform: translateY(-30vmin); opacity: 0; filter: blur(1vmin); } }
+    .not-loaded * { animation-play-state: paused !important; }
+
+    .ld-intro-text { position: absolute; top: 10%; left: 50%; transform: translateX(-50%); text-align: center; z-index: 150; width: min(88vw, 520px); opacity: 0; animation: ld-fade-in 1.6s 2s forwards; pointer-events: none; }
+    .ld-intro-text h2 { font-family: var(--font-display); font-size: clamp(1.5rem, 3.5vw, 2.2rem); color: var(--rosa-pastel); text-shadow: 0 0 15px rgba(0, 0, 0, 0.9); margin-bottom: 6px; }
+    .ld-intro-text p { font-family: var(--font-body); font-size: clamp(0.9rem, 2.2vw, 1.1rem); color: var(--texto-suave); text-shadow: 0 0 10px rgba(0, 0, 0, 0.9); }
+    .ld-omitir { position: absolute; bottom: 5vh; left: 50%; transform: translateX(-50%); z-index: 150; background: rgba(18, 7, 33, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255, 117, 160, 0.5); color: var(--texto-claro); padding: 0.8em 2.2em; border-radius: 30px; font-size: 1rem; font-weight: 700; opacity: 0; animation: ld-fade-in 1s 2.8s forwards; cursor: pointer; box-shadow: 0 0 25px rgba(224, 33, 138, 0.4); transition: all 0.3s ease; }
+    .ld-omitir:hover { background: linear-gradient(90deg, var(--rojo), var(--magenta)); border-color: transparent; box-shadow: 0 0 35px rgba(255, 51, 102, 0.8); transform: translateX(-50%) scale(1.06); }
+    @keyframes ld-fade-in { to { opacity: 1; } }
+
+    /* =====================================================
+       3. PANTALLA 2: INTRODUCCIÓN Y DEDICATORIA
+       ===================================================== */
+    #pantalla-intro { flex-direction: column; text-align: center; background: radial-gradient(ellipse at 50% 40%, #1a082b 0%, #080214 60%, #020005 100%); padding: 6vh 6vw; z-index: 90; }
+    .intro-glow { position: absolute; width: 80vmin; height: 80vmin; border-radius: 50%; background: radial-gradient(circle, rgba(255, 51, 102, 0.35), rgba(157, 107, 255, 0.2) 50%, transparent 70%); filter: blur(40px); animation: respirar 6s ease-in-out infinite; pointer-events: none; }
+    .intro-contenido { position: relative; max-width: 600px; z-index: 10; }
+    .intro-badge { display: inline-block; padding: 0.4em 1.4em; border-radius: 20px; background: rgba(255, 117, 160, 0.15); border: 1px solid rgba(255, 117, 160, 0.4); font-size: 0.85rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--rosa-pastel); margin-bottom: 1.5em; }
+    .intro-frase { font-family: var(--font-display); font-style: italic; font-size: clamp(1.3rem, 3vw, 1.8rem); color: var(--texto-suave); line-height: 1.6; margin-bottom: 1.2em; opacity: 0; animation: aparecer 1.4s 0.3s forwards; }
+    .intro-titulo { font-family: var(--font-display); font-weight: 600; font-size: clamp(2.6rem, 7vw, 4.5rem); background: linear-gradient(90deg, #ff75a0, #ff3366, #c9aaff, #ffe066); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 1em; opacity: 0; animation: aparecer 1.4s 0.9s forwards; }
+    .intro-boton { opacity: 0; animation: aparecer 1.4s 1.6s forwards; background: linear-gradient(120deg, var(--rojo), var(--magenta), var(--violeta)); border: none; color: #fff; padding: 1.1em 2.8em; border-radius: 50px; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.05em; box-shadow: 0 0 35px rgba(224, 33, 138, 0.7), 0 8px 25px rgba(0,0,0,0.5); transition: transform 0.35s ease, box-shadow 0.35s ease; }
+    .intro-boton:hover { transform: translateY(-4px) scale(1.05); box-shadow: 0 0 50px rgba(255, 51, 102, 0.9), 0 12px 30px rgba(0, 0, 0, 0.6); }
+    @keyframes aparecer { to { opacity: 1; } } @keyframes respirar { 0%, 100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.15); opacity: 1; } }
+
+    /* =====================================================
+       4. PANTALLA 3: GALAXIA 3D E INTERFAZ
+       ===================================================== */
+    #pantalla-galaxia { z-index: 10; background: var(--espacio-1); display: block; }
+    #webgl-container { position: absolute; inset: 0; z-index: 1; }
+    
+    .ui-galaxia { position: absolute; inset: 0; z-index: 10; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 30px 20px; align-items: center; }
+    
+    .galaxia-header { text-align: center; background: rgba(8, 2, 20, 0.65); backdrop-filter: blur(12px); padding: 14px 28px; border-radius: 24px; border: 1px solid rgba(255, 117, 160, 0.3); animation: flotarUI 4s ease-in-out infinite alternate; pointer-events: auto; box-shadow: 0 0 30px rgba(0,0,0,0.8); }
+    .galaxia-header h2 { font-family: var(--font-display); font-size: clamp(1.4rem, 3.8vw, 2.2rem); color: var(--texto-claro); text-shadow: 0 0 18px rgba(255, 51, 102, 0.9); margin-bottom: 2px; }
+    .galaxia-header p { font-size: 0.85rem; color: var(--dorado); letter-spacing: 0.08em; font-weight: 700; text-transform: uppercase; }
+    .galaxia-header small { display: block; font-size: 0.75rem; color: var(--violeta-suave); margin-top: 4px; opacity: 0.9; }
+
+    .btn-carta { pointer-events: auto; background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(16px); border: 1px solid rgba(255, 117, 160, 0.5); color: var(--rosa-pastel); padding: 0.9em 2.4em; border-radius: 35px; font-size: 1rem; font-weight: 700; box-shadow: 0 0 25px rgba(157, 107, 255, 0.4); transition: all 0.3s ease; animation: pulsoBtn 2.2s infinite; }
+    .btn-carta:hover { background: linear-gradient(90deg, var(--rojo), var(--magenta)); border-color: transparent; color: #fff; box-shadow: 0 0 45px rgba(255, 51, 102, 0.9); transform: scale(1.08); }
+
+    @keyframes flotarUI { 0% { transform: translateY(0); } 100% { transform: translateY(8px); } }
+    @keyframes pulsoBtn { 0%, 100% { box-shadow: 0 0 20px rgba(157, 107, 255, 0.4); } 50% { box-shadow: 0 0 40px rgba(255, 51, 102, 0.8); } }
+
+    #loader-3d { position: absolute; inset: 0; background: var(--espacio-1); z-index: 50; display: flex; align-items: center; justify-content: center; color: var(--rosa); font-family: var(--font-display); font-size: 1.6rem; transition: opacity 0.6s; text-shadow: 0 0 20px var(--rojo); }
+
+    /* =====================================================
+       5. MODAL MÁGICO DE RECUERDOS Y CARTA
+       ===================================================== */
+    .modal-overlay { position: fixed; inset: 0; z-index: 200; background: rgba(2, 0, 8, 0.88); backdrop-filter: blur(15px); display: flex; align-items: center; justify-content: center; padding: 20px; transition: opacity 0.4s ease, visibility 0.4s ease; }
+    .modal-tarjeta { background: linear-gradient(135deg, rgba(20, 7, 36, 0.95), rgba(48, 12, 71, 0.95)); border: 1px solid rgba(255, 117, 160, 0.5); box-shadow: 0 0 60px rgba(255, 51, 102, 0.6), inset 0 0 25px rgba(255, 255, 255, 0.08); border-radius: 28px; padding: 38px 28px; max-width: 480px; width: 100%; text-align: center; position: relative; transform: scale(0.85); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    .modal-overlay:not(.oculto) .modal-tarjeta { transform: scale(1); }
+    .modal-icono { font-size: 3.8rem; margin-bottom: 12px; filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.6)); }
+    .modal-titulo { font-family: var(--font-display); font-size: 2.2rem; color: var(--rosa-pastel); margin-bottom: 14px; text-shadow: 0 0 10px rgba(255,51,102,0.5); }
+    .modal-texto { font-family: var(--font-body); font-size: 1.08rem; line-height: 1.7; color: var(--texto-suave); margin-bottom: 28px; }
+    .modal-cerrar { background: linear-gradient(90deg, var(--rojo), var(--magenta)); border: none; color: #fff; padding: 0.85em 2.2em; border-radius: 30px; font-weight: 700; font-size: 1rem; box-shadow: 0 0 25px rgba(255, 51, 102, 0.7); transition: transform 0.2s; }
+    .modal-cerrar:active { transform: scale(0.95); }
+  </style>
+</head>
+<body class="not-loaded">
+
+  <section id="pantalla-carga" class="pantalla">
+    <div class="night"></div>
+    <div class="ld-intro-text">
+      <h2>Un Año Floreciendo ✨</h2>
+      <p>Un detalle mágico para celebrar nuestro primer año juntos...</p>
+    </div>
+
+    <div class="flowers">
+      <div class="flower flower--1">
+        <div class="flower__leafs flower__leafs--1">
+          <div class="flower__leaf flower__leaf--1"></div><div class="flower__leaf flower__leaf--2"></div><div class="flower__leaf flower__leaf--3"></div><div class="flower__leaf flower__leaf--4"></div><div class="flower__white-circle"></div><div class="flower__light flower__light--1"></div><div class="flower__light flower__light--2"></div><div class="flower__light flower__light--3"></div><div class="flower__light flower__light--4"></div><div class="flower__light flower__light--5"></div><div class="flower__light flower__light--6"></div><div class="flower__light flower__light--7"></div><div class="flower__light flower__light--8"></div>
+        </div>
+        <div class="flower__line"><div class="flower__line__leaf flower__line__leaf--1"></div><div class="flower__line__leaf flower__line__leaf--2"></div><div class="flower__line__leaf flower__line__leaf--3"></div><div class="flower__line__leaf flower__line__leaf--4"></div><div class="flower__line__leaf flower__line__leaf--5"></div><div class="flower__line__leaf flower__line__leaf--6"></div></div>
+      </div>
+      <div class="flower flower--2">
+        <div class="flower__leafs flower__leafs--2">
+          <div class="flower__leaf flower__leaf--1"></div><div class="flower__leaf flower__leaf--2"></div><div class="flower__leaf flower__leaf--3"></div><div class="flower__leaf flower__leaf--4"></div><div class="flower__white-circle"></div><div class="flower__light flower__light--1"></div><div class="flower__light flower__light--2"></div><div class="flower__light flower__light--3"></div><div class="flower__light flower__light--4"></div><div class="flower__light flower__light--5"></div><div class="flower__light flower__light--6"></div><div class="flower__light flower__light--7"></div><div class="flower__light flower__light--8"></div>
+        </div>
+        <div class="flower__line"><div class="flower__line__leaf flower__line__leaf--1"></div><div class="flower__line__leaf flower__line__leaf--2"></div><div class="flower__line__leaf flower__line__leaf--3"></div><div class="flower__line__leaf flower__line__leaf--4"></div></div>
+      </div>
+      <div class="flower flower--3">
+        <div class="flower__leafs flower__leafs--3">
+          <div class="flower__leaf flower__leaf--1"></div><div class="flower__leaf flower__leaf--2"></div><div class="flower__leaf flower__leaf--3"></div><div class="flower__leaf flower__leaf--4"></div><div class="flower__white-circle"></div><div class="flower__light flower__light--1"></div><div class="flower__light flower__light--2"></div><div class="flower__light flower__light--3"></div><div class="flower__light flower__light--4"></div><div class="flower__light flower__light--5"></div><div class="flower__light flower__light--6"></div><div class="flower__light flower__light--7"></div><div class="flower__light flower__light--8"></div>
+        </div>
+        <div class="flower__line"><div class="flower__line__leaf flower__line__leaf--1"></div><div class="flower__line__leaf flower__line__leaf--2"></div><div class="flower__line__leaf flower__line__leaf--3"></div><div class="flower__line__leaf flower__line__leaf--4"></div></div>
+      </div>
+      <div class="growing-grass"><div class="flower__grass flower__grass--1"></div><div class="flower__grass flower__grass--2"></div></div>
+      <div class="long-g long-g--1"><div class="leaf"></div></div><div class="long-g long-g--2"><div class="leaf"></div></div><div class="long-g long-g--3"><div class="leaf"></div></div><div class="long-g long-g--4"><div class="leaf"></div></div>
+    </div>
+
+    <button id="btn-omitir" class="ld-omitir">Entrar al Universo 🌌</button>
+  </section>
+
+  <section id="pantalla-intro" class="pantalla oculto">
+    <div class="intro-glow"></div>
+    <div class="intro-contenido">
+      <span class="intro-badge">365 Días Juntos</span>
+      <p class="intro-frase">"Dicen que las mejores amistades son aquellas que iluminan tu vida sin pedir nada a cambio..."</p>
+      <h1 class="intro-titulo">Nuestra Galaxia</h1>
+      <button id="btn-comenzar" class="intro-boton">Explorar en 360° ✨</button>
+    </div>
+  </section>
+
+  <section id="pantalla-galaxia" class="pantalla oculto">
+    <div id="loader-3d">Encendiendo las estrellas...</div>
+    <div id="webgl-container"></div>
+    
+    <div class="ui-galaxia">
+      <div class="galaxia-header">
+        <h2>Un Universo de Recuerdos</h2>
+        <p>Toca los orbes brillantes</p>
+        <small>💖 Corazón 3D Central • 👆 Arrastra 360° para voltear</small>
+      </div>
+      
+      <button class="btn-carta" onclick="abrirCarta()">✉️ Leer Carta Especial</button>
+    </div>
+  </section>
+
+  <div id="modal" class="modal-overlay oculto">
+    <div class="modal-tarjeta">
+      <div id="modal-icono" class="modal-icono">🌟</div>
+      <h3 id="modal-titulo" class="modal-titulo">Título</h3>
+      <p id="modal-texto" class="modal-texto">Mensaje...</p>
+      <button class="modal-cerrar" onclick="cerrarModal()">Guardar en el Corazón ✨</button>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener("load", () => {
+      setTimeout(() => document.body.classList.remove("not-loaded"), 800);
+    });
+
+    const pCarga = document.getElementById("pantalla-carga");
+    const pIntro = document.getElementById("pantalla-intro");
+    const pGalaxia = document.getElementById("pantalla-galaxia");
+
+    document.getElementById("btn-omitir").addEventListener("click", () => {
+      pCarga.classList.add("oculto");
+      pIntro.classList.remove("oculto");
+    });
+
+    document.getElementById("btn-comenzar").addEventListener("click", () => {
+      pIntro.classList.add("oculto");
+      pGalaxia.classList.remove("oculto");
+      initThreeJS();
+    });
+
+    const recuerdos = {
+      1: { icono: "🌟", titulo: "El Comienzo", texto: "Hace 365 días nuestras vidas se cruzaron. Lo que comenzó como una simple plática se convirtió en una de las amistades más valiosas de mi vida. Gracias por existir." },
+      2: { icono: "🎵", titulo: "Nuestra Sintonía", texto: "Como las notas de una canción perfecta, nuestra amistad tiene una armonía única llena de risas, confianza y momentos inolvidables." },
+      3: { icono: "🪷", titulo: "Calma y Paz", texto: "La flor de loto representa la paz. Tu amistad es exactamente eso: un refugio donde siempre encuentro apoyo sincero y sonrisas verdaderas." },
+      4: { icono: "🪻", titulo: "Luz de Lavanda", texto: "Gracias por cada palabra bonita, por aguantar mis ocurrencias y por estar ahí incondicionalmente durante todo este tiempo." },
+      5: { icono: "🎹", titulo: "Un Futuro Brillante", texto: "Este primer año es solo el comienzo. ¡Que vengan muchísimos más llenos de aventuras, música y momentos mágicos juntos!" }
+    };
+
+    function abrirRecuerdo(id) {
+      const data = recuerdos[id];
+      document.getElementById("modal-icono").innerText = data.icono;
+      document.getElementById("modal-titulo").innerText = data.titulo;
+      document.getElementById("modal-texto").innerText = data.texto;
+      document.getElementById("modal").classList.remove("oculto");
+    }
+
+    function abrirCarta() {
+      document.getElementById("modal-icono").innerText = "💌";
+      document.getElementById("modal-titulo").innerText = "Feliz 1er Año Juntos";
+      document.getElementById("modal-texto").innerText = "Quería prepararte algo fuera de este mundo porque tú mereces exactamente eso: algo único y especial. Gracias por iluminar mi año con tu presencia. ¡Eres una persona increíble y te quiero un universo entero!";
+      document.getElementById("modal").classList.remove("oculto");
+    }
+
+    function cerrarModal() {
+      document.getElementById("modal").classList.add("oculto");
+    }
+
+    /* =====================================================
+       LÓGICA THREE.JS EN 360° CON CORAZÓN 3D GIGANTE
+       ===================================================== */
+    let scene, camera, renderer, controls;
+    let heartParticlesGroup, galaxyParticles, emojiGroup;
+    let memoryNodes = [];
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    function initThreeJS() {
+      if (scene) return;
+      
+      const container = document.getElementById('webgl-container');
+      
+      // 1. Escena
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x020005, 0.018);
+
+      // 2. Cámara
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 10, 32);
+
+      // 3. Renderizador
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      // 4. Controles Táctiles / Mouse en 360 Grados
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 0.8;
+      controls.maxDistance = 65;
+      controls.minDistance = 8;
+
+      // 5. Luces Mágicas
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+      scene.add(ambientLight);
+
+      const centerLight = new THREE.PointLight(0xff3366, 3, 40);
+      centerLight.position.set(0, 0, 0);
+      scene.add(centerLight);
+
+      // 6. Crear el CORAZÓN 3D GIGANTE
+      createGiant3DHeart();
+
+      // 7. Crear la Galaxia Colorida y Estrellas de Destellos
+      createVibrant3DGalaxy();
+
+      // 8. Crear los Orbes de Recuerdos Interactivos
+      createOrbitalMemoryNodes();
+
+      // 9. Crear Elementos Flotantes (🎵 🪷 🪻 🎹 ✨)
+      createFloatingEmojis();
+
+      // Eventos
+      window.addEventListener('resize', onWindowResize);
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+
+      // Ocultar Cargador
+      document.getElementById('loader-3d').style.opacity = '0';
+      setTimeout(() => document.getElementById('loader-3d').remove(), 600);
+
+      animate();
+    }
+
+    // Textura de Estrella con Destello de 4 puntas real
+    function createStarFlareTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128; canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      // Centro brillante
+      const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      grad.addColorStop(0.2, 'rgba(255, 117, 160, 0.8)');
+      grad.addColorStop(0.5, 'rgba(157, 107, 255, 0.3)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+
+      // Destellos en Cruz ✨
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(64, 10); ctx.lineTo(64, 118);
+      ctx.moveTo(10, 64); ctx.lineTo(118, 64);
+      ctx.stroke();
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    // Textura de Emojis
+    function getEmojiTexture(emoji, size = 128) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.font = `${size * 0.7}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(emoji, size/2, size/2 + size*0.05);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    /* CORAZÓN 3D GIGANTE FORMADO POR PARTÍCULAS LUMINOSAS */
+    function createGiant3DHeart() {
+      heartParticlesGroup = new THREE.Group();
+
+      const particleCount = window.innerWidth < 768 ? 4000 : 8000;
+      const geometry = new THREE.BufferGeometry();
+      const positions = new Float32Array(particleCount * 3);
+      const colors = new Float32Array(particleCount * 3);
+
+      const colorIn = new THREE.Color('#ff3366'); // Rojo neón
+      const colorMid = new THREE.Color('#ff75a0'); // Rosa brillante
+      const colorOut = new THREE.Color('#ffe066'); // Destello dorado
+
+      for (let i = 0; i < particleCount; i++) {
+        // Ecuación Paramétrica de Corazón en 3D
+        const t = Math.PI * (2 * Math.random() - 1);
+        const u = Math.PI * (Math.random() - 0.5);
+
+        // Fórmula 3D de Corazón
+        let x = 16 * Math.pow(Math.sin(t), 3);
+        let y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+        let z = (Math.random() - 0.5) * 10; 
+
+        // Escalar para hacer el corazón GIGANTE
+        const scale = 0.52 + Math.random() * 0.08;
+        x *= scale; y *= scale; z *= scale;
+
+        // Dispersión suave interna para volumen 3D
+        const factor = Math.random();
+        x *= factor; y *= factor; z *= factor;
+
+        positions[i * 3] = x;
+        positions[i * 3 + 1] = y;
+        positions[i * 3 + 2] = z;
+
+        // Gradiente de colores
+        const mix = Math.random();
+        const c = mix < 0.5 ? colorIn.clone().lerp(colorMid, mix * 2) : colorMid.clone().lerp(colorOut, (mix - 0.5) * 2);
+
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const starTex = createStarFlareTexture();
+
+      const material = new THREE.PointsMaterial({
+        size: 0.85,
+        vertexColors: true,
+        map: starTex,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.95
+      });
+
+      const heartMesh = new THREE.Points(geometry, material);
+      heartParticlesGroup.add(heartMesh);
+
+      // Malla suave en el centro para dar brillo de fondo
+      const glowGeo = new THREE.SphereGeometry(4.5, 32, 32);
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: 0xff3366,
+        transparent: true,
+        opacity: 0.25,
+        blending: THREE.AdditiveBlending
+      });
+      const glowMesh = new THREE.Mesh(glowGeo, glowMat);
+      heartParticlesGroup.add(glowMesh);
+
+      scene.add(heartParticlesGroup);
+    }
+
+    /* GALAXIA COLORIDA MÁGICA 360° */
+    function createVibrant3DGalaxy() {
+      const starCount = window.innerWidth < 768 ? 5000 : 10000;
+      const geometry = new THREE.BufferGeometry();
+      const positions = new Float32Array(starCount * 3);
+      const colors = new Float32Array(starCount * 3);
+
+      const palette = [
+        new THREE.Color('#ff3366'),
+        new THREE.Color('#9d6bff'),
+        new THREE.Color('#6bf0ff'),
+        new THREE.Color('#ffe066'),
+        new THREE.Color('#ff75a0')
+      ];
+
+      for (let i = 0; i < starCount; i++) {
+        // Distribución esférica y espiral en 360 grados
+        const radius = 10 + Math.random() * 35;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos((Math.random() * 2) - 1);
+
+        positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+        positions[i * 3 + 2] = radius * Math.cos(phi);
+
+        const color = palette[Math.floor(Math.random() * palette.length)];
+        colors[i * 3] = color.r;
+        colors[i * 3 + 1] = color.g;
+        colors[i * 3 + 2] = color.b;
+      }
+
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const starTex = createStarFlareTexture();
+
+      const material = new THREE.PointsMaterial({
+        size: 0.65,
+        vertexColors: true,
+        map: starTex,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.85
+      });
+
+      galaxyParticles = new THREE.Points(geometry, material);
+      scene.add(galaxyParticles);
+    }
+
+    /* ORBES DE RECUERDOS FLOTANDO ALREDEDOR DEL CORAZÓN */
+    function createOrbitalMemoryNodes() {
+      const nodeGeom = new THREE.SphereGeometry(1.2, 32, 32);
+      const nodeColors = [0xffe066, 0xff75a0, 0x9d6bff, 0x6bf0ff, 0xff3366];
+      
+      // Radio de órbita alrededor del corazón gigante
+      const orbitRadius = 18;
+
+      for (let i = 0; i < 5; i++) {
+        const angle = (i / 5) * Math.PI * 2;
+        const x = Math.cos(angle) * orbitRadius;
+        const z = Math.sin(angle) * orbitRadius;
+        const y = (Math.random() - 0.5) * 8;
+
+        const mat = new THREE.MeshBasicMaterial({
+          color: nodeColors[i],
+          transparent: true,
+          opacity: 0.95
+        });
+
+        const sphere = new THREE.Mesh(nodeGeom, mat);
+        sphere.position.set(x, y, z);
+        sphere.userData = { isMemory: true, id: i + 1, angle: angle, radius: orbitRadius, speed: 0.003 + i*0.0005, yOffset: y };
+
+        // Aura de luz brillante
+        const auraMat = new THREE.MeshBasicMaterial({
+          color: nodeColors[i],
+          transparent: true,
+          opacity: 0.4,
+          blending: THREE.AdditiveBlending
+        });
+        const aura = new THREE.Mesh(new THREE.SphereGeometry(2.1, 16, 16), auraMat);
+        sphere.add(aura);
+
+        scene.add(sphere);
+        memoryNodes.push(sphere);
+      }
+    }
+
+    /* ELEMENTOS SÍMBOLOS FLOTANTES 3D (🎵 🪷 🪻 🎹 ✨) */
+    function createFloatingEmojis() {
+      emojiGroup = new THREE.Group();
+      const items = ["🎵", "🪷", "🪻", "🎹", "✨", "💖"];
+
+      for (let i = 0; i < 45; i++) {
+        const tex = getEmojiTexture(items[Math.floor(Math.random() * items.length)]);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.85 });
+        const sprite = new THREE.Sprite(mat);
+
+        const r = 12 + Math.random() * 26;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI;
+
+        sprite.position.set(
+          r * Math.sin(phi) * Math.cos(theta),
+          r * Math.sin(phi) * Math.sin(theta),
+          r * Math.cos(phi)
+        );
+
+        const scale = 1.2 + Math.random() * 1.5;
+        sprite.scale.set(scale, scale, 1);
+        emojiGroup.add(sprite);
+      }
+
+      scene.add(emojiGroup);
+    }
+
+    /* CLIC EN ORBES DE RECUERDOS EN PANTALLAS TÁCTILES / MOUSE */
+    function onPointerDown(event) {
+      if (!document.getElementById('modal').classList.contains('oculto')) return;
+
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(memoryNodes);
+
+      if (intersects.length > 0) {
+        controls.autoRotate = false;
+        const clickedNode = intersects[0].object;
+        abrirRecuerdo(clickedNode.userData.id);
+
+        clickedNode.scale.set(1.5, 1.5, 1.5);
+        setTimeout(() => clickedNode.scale.set(1, 1, 1), 300);
+        setTimeout(() => controls.autoRotate = true, 6000);
+      }
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    /* BUCLE DE ANIMACIÓN CONTINUA */
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const time = Date.now() * 0.002;
+
+      // 1. Latido del Corazón 3D Gigante
+      if (heartParticlesGroup) {
+        const pulse = 1 + Math.sin(time * 2.5) * 0.08;
+        heartParticlesGroup.scale.set(pulse, pulse, pulse);
+        heartParticlesGroup.rotation.y += 0.003;
+      }
+
+      // 2. Rotación de la Galaxia
+      if (galaxyParticles) {
+        galaxyParticles.rotation.y += 0.0008;
+      }
+      if (emojiGroup) {
+        emojiGroup.rotation.y -= 0.001;
+      }
+
+      // 3. Órbita 360° de los Orbes de Recuerdos
+      memoryNodes.forEach((node) => {
+        node.userData.angle += node.userData.speed;
+        node.position.x = Math.cos(node.userData.angle) * node.userData.radius;
+        node.position.z = Math.sin(node.userData.angle) * node.userData.radius;
+        node.position.y = node.userData.yOffset + Math.sin(time + node.userData.id) * 1.5;
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+  </script>
+</body>
+</html>
